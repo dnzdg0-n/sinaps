@@ -1,0 +1,2471 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KOD ADI: SİNAPS — Eğitici Dikkat ve Koordinasyon Oyunu</title>
+  <style>
+    /* =========================================================================
+       1. TEMEL DEĞİŞKENLER VE KÖK DÜZEN (GÖRSEL BOZULMAYI SIFIRLAYAN YAPI)
+       ========================================================================= */
+    :root {
+      --bg-main: #090e1a;
+      --bg-panel: #111827;
+      --bg-card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --violet: #a78bfa;
+      --coral: #fb7185;
+      --radius: 14px;
+      --radius-sm: 10px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 10%, #13203b 0%, var(--bg-main) 60%);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       2. ANA KONTEYNER VE EKRAN YÖNETİMİ
+       ========================================================================= */
+    .app-shell {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 14px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 100vh;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================================
+       3. ORTAK KART, BUTON VE ROZET BİLEŞENLERİ
+       ========================================================================= */
+    .panel {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #090e1a;
+      background: var(--cyan);
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 4px 14px rgba(34, 211, 238, 0.25);
+    }
+
+    .btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-emerald {
+      background: var(--emerald);
+      box-shadow: 0 4px 14px rgba(52, 211, 153, 0.25);
+    }
+
+    .btn-amber {
+      background: var(--amber);
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.25);
+    }
+
+    .btn-ghost {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.82rem;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+
+    .tag.amber {
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .tag.emerald {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--emerald);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    /* =========================================================================
+       4. GİRİŞ EKRANI
+       ========================================================================= */
+    .hero-card {
+      text-align: center;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(1.8rem, 4vw, 2.7rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--emerald));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+      margin: 0;
+      max-width: 680px;
+      color: var(--text-muted);
+      line-height: 1.55;
+      font-size: 0.98rem;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 600px;
+    }
+
+    .mode-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      text-align: left;
+      color: var(--text);
+      transition: all 0.16s ease;
+    }
+
+    .mode-card:hover {
+      border-color: #64748b;
+    }
+
+    .mode-card.active.balanced {
+      border-color: var(--emerald);
+      background: rgba(52, 211, 153, 0.1);
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.18);
+    }
+
+    .mode-card.active.expert {
+      border-color: var(--amber);
+      background: rgba(251, 191, 36, 0.1);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.18);
+    }
+
+    .mode-card h3 {
+      margin: 0 0 4px;
+      font-size: 1rem;
+    }
+
+    .mode-card p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .stage-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+
+    .stage-mini {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      text-align: center;
+      font-size: 0.8rem;
+    }
+
+    .stage-mini strong {
+      display: block;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    /* =========================================================================
+       5. ÜST HUD ÇUBUĞU (SABİT VE DÜZENLİ)
+       ========================================================================= */
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      background: rgba(17, 24, 39, 0.96);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-stage-title {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #fff;
+    }
+
+    .hud-letters {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .letter-slot {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px dashed #475569;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: #475569;
+      transition: all 0.25s ease;
+    }
+
+    .letter-slot.earned {
+      border-style: solid;
+      border-color: var(--amber);
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--amber);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-weight: 800;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-stat.danger {
+      border-color: var(--coral);
+      color: var(--coral);
+      animation: pulseRed 0.7s infinite alternate;
+    }
+
+    @keyframes pulseRed {
+      from { box-shadow: 0 0 0 rgba(251, 113, 133, 0); }
+      to { box-shadow: 0 0 12px rgba(251, 113, 133, 0.6); }
+    }
+
+    .lives-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    /* =========================================================================
+       6. OYUN SAHNESİ VE CANVAS KONTEYNERİ
+       ========================================================================= */
+    .stage-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .feedback-bar {
+      width: 100%;
+      max-width: 920px;
+      min-height: 36px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .feedback-msg {
+      color: var(--cyan);
+    }
+
+    .feedback-progress {
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .canvas-frame {
+      width: 100%;
+      max-width: 920px;
+      background: #070b14;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    canvas.game-canvas {
+      width: 100%;
+      max-width: 920px;
+      aspect-ratio: 900 / 520;
+      height: auto;
+      display: block;
+      touch-action: none;
+    }
+
+    /* =========================================================================
+       7. AŞAMA 2 (STROOP) HTML KART ARAYÜZÜ
+       ========================================================================= */
+    .stroop-box {
+      width: 100%;
+      max-width: 720px;
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .stroop-rule-badge {
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: 0.5px;
+      text-align: center;
+    }
+
+    .stroop-rule-badge.ink {
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--cyan);
+      border: 2px solid var(--cyan);
+    }
+
+    .stroop-rule-badge.word {
+      background: rgba(167, 139, 250, 0.16);
+      color: var(--violet);
+      border: 2px solid var(--violet);
+    }
+
+    .stroop-word-display {
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      font-weight: 900;
+      letter-spacing: 3px;
+      padding: 18px 32px;
+      border-radius: var(--radius);
+      background: #090e1a;
+      border: 1px solid var(--border);
+      min-width: 280px;
+      text-align: center;
+    }
+
+    .stroop-timer-track {
+      width: 100%;
+      max-width: 480px;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .stroop-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan));
+      transition: width 0.05s linear;
+    }
+
+    .stroop-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .stroop-choice {
+      padding: 16px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .stroop-choice:hover {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+    }
+
+    .kbd-hint {
+      font-size: 0.75rem;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: #0f172a;
+      color: var(--text-muted);
+      border: 1px solid #334155;
+    }
+
+    /* =========================================================================
+       8. DOKUNMATİK / KLAVYE KONTROL PEDLERİ (AŞAMA 5 & 6 & 7)
+       ========================================================================= */
+    .controls-row {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .rhythm-pad {
+      flex: 1 1 120px;
+      padding: 16px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.1rem;
+      text-align: center;
+      transition: transform 0.08s ease, background 0.1s ease;
+      touch-action: manipulation;
+    }
+
+    .rhythm-pad.pressed {
+      transform: scale(0.96);
+      background: rgba(34, 211, 238, 0.25);
+      border-color: var(--cyan);
+    }
+
+    .dual-controls {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .balance-pad-group {
+      display: flex;
+      gap: 10px;
+      flex: 1 1 280px;
+    }
+
+    .balance-pad {
+      flex: 1;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 2px solid var(--cyan);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      touch-action: none;
+    }
+
+    .balance-pad:active, .balance-pad.active {
+      background: rgba(34, 211, 238, 0.28);
+    }
+
+    /* Final Aşama Üst Şifre Paneli */
+    .final-word-panel {
+      width: 100%;
+      max-width: 920px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .word-slots-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pw-slot {
+      width: 40px;
+      height: 44px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: #090e1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--text-muted);
+    }
+
+    .pw-slot.filled {
+      border-color: var(--emerald);
+      background: rgba(52, 211, 153, 0.18);
+      color: var(--emerald);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.35);
+    }
+
+    .pw-slot.next {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.3);
+    }
+
+    /* =========================================================================
+       9. BRİFİNG VE SONUÇ MODALLARI (TAŞMA YAPMAYAN ORTALI KATMAN)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 18, 0.84);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-card h2 {
+      margin: 0;
+      font-size: 1.45rem;
+      color: #fff;
+    }
+
+    .modal-card p {
+      margin: 0;
+      color: var(--text-muted);
+      line-height: 1.5;
+      font-size: 0.94rem;
+    }
+
+    .info-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .earned-letter-big {
+      width: 72px;
+      height: 72px;
+      margin: 4px auto;
+      border-radius: 16px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 2px solid var(--amber);
+      color: var(--amber);
+      font-size: 2.3rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.35);
+    }
+
+    /* =========================================================================
+       10. FİNAL PERFORMANS KARNESİ
+       ========================================================================= */
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      text-align: center;
+    }
+
+    .metric-val {
+      font-size: 1.7rem;
+      font-weight: 900;
+      color: var(--cyan);
+    }
+
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .skill-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .skill-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .skill-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .skill-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .skill-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+    }
+
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+    }
+
+    .badge-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      font-size: 0.78rem;
+      opacity: 0.4;
+    }
+
+    .badge-item.unlocked {
+      opacity: 1;
+      border-color: var(--amber);
+      background: rgba(251, 191, 36, 0.08);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== 1. GİRİŞ EKRANI ==================== -->
+    <section id="screen-start" class="screen active">
+      <div class="panel hero-card">
+        <span class="tag">BİLİŞSEL DİKKAT &amp; KOORDİNASYON OPERASYONU • 11-14 YAŞ</span>
+        <h1 class="hero-title">KOD ADI: SİNAPS</h1>
+        <p class="hero-sub">
+          Siber Laboratuvar <strong>SİNAPS-7</strong>'nin çekirdeği Gürültü Virüsü tarafından kilitlendi!
+          6 farklı dikkat ve koordinasyon aşamasını geçerek karışık şifre harflerini topla,
+          7. Final Odasında gizli ana parolayı çöz ve sistemi kurtar.
+        </p>
+
+        <div class="mode-grid" role="group" aria-label="Zorluk Modu">
+          <button type="button" id="btn-mode-balanced" class="mode-card balanced active">
+            <h3>🛡️ Dengeli Mod (Önerilen)</h3>
+            <p>Uzatılmış süreler (60-75 sn), 4-5 can hakkı ve akıcı hızlarla adil meydan okuma.</p>
+          </button>
+          <button type="button" id="btn-mode-expert" class="mode-card expert">
+            <h3>⚡ Uzman Mod (Zorlu)</h3>
+            <p>Daha kısa süre, 3 can, yüksek hız ve 1.5x puan çarpanı ile gerçek refleks testi.</p>
+          </button>
+        </div>
+
+        <button type="button" id="btn-start-op" class="btn btn-emerald" style="font-size:1.05rem; padding:14px 30px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          OPERASYONU BAŞLAT
+        </button>
+
+        <div class="stage-preview-grid">
+          <div class="stage-mini"><strong>1. Sinyal Avcısı</strong>Seçici Dikkat</div>
+          <div class="stage-mini"><strong>2. Stroop Matrisi</strong>Bilişsel Esneklik</div>
+          <div class="stage-mini"><strong>3. Lazer Labirenti</strong>El-Göz Kontrolü</div>
+          <div class="stage-mini"><strong>4. Kuantum İzleyici</strong>Çoklu Takip</div>
+          <div class="stage-mini"><strong>5. Ritim Refleksi</strong>Tepki &amp; Ketleme</div>
+          <div class="stage-mini"><strong>6. Çift Çekirdek</strong>Bölünmüş Dikkat</div>
+          <div class="stage-mini"><strong>7. Final Protokolü</strong>Şifre &amp; Koordinasyon</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. OYUN EKRANI ==================== -->
+    <section id="screen-game" class="screen">
+      <header class="hud-bar">
+        <div class="hud-left">
+          <span id="hud-stage-label" class="hud-stage-title">Aşama 1/7 • Sinyal Avcısı</span>
+          <span id="hud-mode-tag" class="tag emerald">Dengeli Mod</span>
+        </div>
+
+        <div id="hud-letters" class="hud-letters" aria-label="Toplanan Şifre Harfleri"></div>
+
+        <div class="hud-right">
+          <div class="hud-stat" title="Toplam Puan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#fbbf24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            <span id="hud-score">0</span>
+          </div>
+          <div class="hud-stat" title="Kalan Can">
+            <span id="hud-lives" class="lives-wrap"></span>
+          </div>
+          <div id="hud-timer-box" class="hud-stat" title="Kalan Süre">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span id="hud-time">60</span>s
+          </div>
+          <button type="button" id="btn-sound" class="btn btn-ghost btn-sm" title="Sesi Aç/Kapat" aria-label="Sesi Aç/Kapat">
+            <svg id="icon-sound" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/><path d="M19.07 4.93a10 10 0 010 14.14"/></svg>
+          </button>
+          <button type="button" id="btn-restart-stage" class="btn btn-ghost btn-sm" title="Aşamayı Yeniden Başlat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            Yenile
+          </button>
+        </div>
+      </header>
+
+      <main class="stage-wrapper">
+        <div class="feedback-bar">
+          <span id="feedback-msg" class="feedback-msg">Görev hazır. Odaklan!</span>
+          <span id="feedback-progress" class="feedback-progress">İlerleme: 0 / 12</span>
+        </div>
+
+        <!-- Dinamik Aşama İçeriği Buraya Yerleşir -->
+        <div id="stage-mount" class="stage-wrapper"></div>
+      </main>
+    </section>
+
+    <!-- ==================== 3. FİNAL PERFORMANS KARNESİ ==================== -->
+    <section id="screen-report" class="screen">
+      <div class="panel" style="display:flex; flex-direction:column; gap:18px;">
+        <div style="text-align:center;">
+          <span class="tag emerald">OPERASYON TAMAMLANDI • SİNAPS-7 KURTARILDI</span>
+          <h2 style="margin:8px 0 4px; font-size:1.8rem;">FİNAL BİLİŞSEL PERFORMANS KARNESİ</h2>
+          <p style="margin:0; color:var(--text-muted);">Gizli ana parola <strong>DİKKAT</strong> başarıyla çözüldü!</p>
+        </div>
+
+        <div class="report-grid">
+          <div class="metric-card">
+            <div id="rep-score" class="metric-val">0</div>
+            <div class="metric-label">Toplam Puan</div>
+          </div>
+          <div class="metric-card">
+            <div id="rep-acc" class="metric-val" style="color:var(--emerald);">0%</div>
+            <div class="metric-label">Genel Doğruluk</div>
+          </div>
+          <div class="metric-card">
+            <div id="rep-rt" class="metric-val" style="color:var(--amber);">0 ms</div>
+            <div class="metric-label">Ort. Tepki Süresi</div>
+          </div>
+        </div>
+
+        <div>
+          <h3 style="margin:0 0 10px; font-size:1rem; color:var(--cyan);">6 Bilişsel Gelişim Alanı</h3>
+          <div id="rep-skills" class="skill-bars"></div>
+        </div>
+
+        <div>
+          <h3 style="margin:0 0 10px; font-size:1rem; color:var(--amber);">Kazanılan Başarı Rozetleri</h3>
+          <div id="rep-badges" class="badges-grid"></div>
+        </div>
+
+        <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:6px;">
+          <button type="button" id="btn-replay-all" class="btn">🔄 Yeniden Oyna</button>
+          <button type="button" id="btn-play-expert" class="btn btn-amber">⚡ Uzman Modda Dene</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== BRİFİNG / SONUÇ MODALI ==================== -->
+  <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div id="modal-card" class="modal-card"></div>
+  </div>
+
+  <script>
+    'use strict';
+
+    /* =========================================================================
+       1. WEB AUDIO API SES MOTORU (%100 ÇEVRİMDIŞI, KULAK YORMAYAN TONLAR)
+       ========================================================================= */
+    const Sound = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      }
+
+      function tone(freq, dur, type = 'sine', vol = 0.12, delay = 0) {
+        if (muted) return;
+        try {
+          ensureCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (_) {}
+      }
+
+      return {
+        toggle() {
+          muted = !muted;
+          return !muted;
+        },
+        isMuted: () => muted,
+        hit() { tone(587.3, 0.09, 'triangle', 0.13); tone(880, 0.12, 'sine', 0.1, 0.05); },
+        miss() { tone(190, 0.18, 'sawtooth', 0.09); tone(145, 0.2, 'sawtooth', 0.08, 0.08); },
+        letter() { tone(523.2, 0.12, 'triangle', 0.14); tone(659.2, 0.12, 'triangle', 0.14, 0.1); tone(783.9, 0.18, 'sine', 0.15, 0.2); },
+        win() {
+          [523.2, 659.2, 783.9, 1046.5].forEach((f, i) => tone(f, 0.22, 'triangle', 0.14, i * 0.11));
+        }
+      };
+    })();
+
+    /* =========================================================================
+       2. MERKEZİ DÖNGÜ VE DİNLEYİCİ YÖNETİCİSİ (HAYALET BUG'LARI SIFIRLAR)
+       ========================================================================= */
+    const LoopManager = (() => {
+      let rafIds = [];
+      let timers = [];
+      let listeners = [];
+
+      return {
+        raf(fn) {
+          let last = performance.now();
+          let active = true;
+          const idObj = { id: 0 };
+          function step(now) {
+            if (!active) return;
+            const dt = Math.min(0.05, (now - last) / 1000);
+            last = now;
+            fn(dt, now);
+            if (active) idObj.id = requestAnimationFrame(step);
+          }
+          idObj.id = requestAnimationFrame(step);
+          rafIds.push({ cancel: () => { active = false; cancelAnimationFrame(idObj.id); } });
+        },
+        interval(fn, ms) {
+          const id = setInterval(fn, ms);
+          timers.push(() => clearInterval(id));
+        },
+        timeout(fn, ms) {
+          const id = setTimeout(fn, ms);
+          timers.push(() => clearTimeout(id));
+        },
+        on(target, evt, fn, opts) {
+          target.addEventListener(evt, fn, opts);
+          listeners.push(() => target.removeEventListener(evt, fn, opts));
+        },
+        clearAll() {
+          rafIds.forEach(r => r.cancel());
+          timers.forEach(c => c());
+          listeners.forEach(rm => rm());
+          rafIds = [];
+          timers = [];
+          listeners = [];
+        }
+      };
+    })();
+
+    /* =========================================================================
+       3. AŞAMA VERİLERİ, ROZETLER VE OYUN DURUMU
+       ========================================================================= */
+    const SCRAMBLED_LETTERS = ['K', 'T', 'İ', 'D', 'A', 'K'];
+    const FINAL_WORD = ['D', 'İ', 'K', 'K', 'A', 'T'];
+
+    const STAGES = [
+      {
+        id: 1, name: 'Sinyal Avcısı', skill: 'Seçici Dikkat', letter: 'K',
+        badge: 'Keskin Göz',
+        balanced: { time: 60, lives: 4, target: 12 },
+        expert: { time: 45, lives: 3, target: 15 },
+        desc: 'Üstteki hedef kutusunda gösterilen renk ve şekildeki sinyalleri yakala. Her 4 isabette hedef şekil değişebilir!',
+        controls: 'Fare / Dokunmatik ile hedefe tıkla veya hedef üzerindeki rakam tuşuna (1-9) bas.'
+      },
+      {
+        id: 2, name: 'Stroop Matrisi', skill: 'Bilişsel Esneklik', letter: 'T',
+        badge: 'Zihin Büken',
+        balanced: { time: 65, lives: 4, target: 12 },
+        expert: { time: 50, lives: 3, target: 15 },
+        desc: 'Üstteki kural rozetine dikkat et: Bazen YAZI RENGİNİ, bazen KELİMENİN ANLAMINI seçmelisin!',
+        controls: 'Renk butonlarına tıkla/dokun veya klavyede A, S, D, F (ya da 1-4) tuşlarını kullan.'
+      },
+      {
+        id: 3, name: 'Lazer Labirenti', skill: 'El-Göz Koordinasyonu', letter: 'İ',
+        badge: 'Lazer Hayaleti',
+        balanced: { time: 70, lives: 4, target: 3 },
+        expert: { time: 55, lives: 3, target: 3 },
+        desc: 'Enerji küresini duvarlara ve lazerlere değdirmeden yönlendir, 3 Altın Veri Düğümünü topla ve Çıkış Portalına ulaş!',
+        controls: 'WASD / Ok Tuşları veya Canvas üzerinde Fare / Parmağını sürükleyerek hareket et.'
+      },
+      {
+        id: 4, name: 'Kuantum İzleyici', skill: 'Çoklu Nesne Takibi', letter: 'D',
+        badge: 'Kuantum Odak',
+        balanced: { time: 75, lives: 4, target: 3 },
+        expert: { time: 60, lives: 3, target: 3 },
+        desc: 'Başlangıçta altın halka ile parlayan hedef küreleri ezberle, hareket ederken gözlerinle takip et ve durduklarında seç!',
+        controls: 'Küreler durduğunda hedef kürelere fare veya dokunmatik ile tıkla.'
+      },
+      {
+        id: 5, name: 'Ritim Refleksi', skill: 'Tepki & Ketleme', letter: 'A',
+        badge: 'Ritim Ustası',
+        balanced: { time: 65, lives: 5, target: 14 },
+        expert: { time: 55, lives: 3, target: 18 },
+        desc: 'Yukarıdan inen enerji blokları alttaki parlak çizgiye gelince ilgili şeride bas. KIRMIZI virüs bloklarına ASLA basma!',
+        controls: 'Klavye D, F, J, K tuşları veya alttaki 4 büyük dokunmatik ped.'
+      },
+      {
+        id: 6, name: 'Çift Çekirdek Kaosu', skill: 'Bölünmüş Dikkat', letter: 'K',
+        badge: 'Çift Çekirdek',
+        balanced: { time: 75, lives: 5, target: 10 },
+        expert: { time: 60, lives: 3, target: 14 },
+        desc: 'SOLDA çekirdeği yeşil merkezde dengede tutarken, SAĞDAKİ radarda yanan mavi/altın tehditleri temizle (kırmızılara dokunma)!',
+        controls: 'Denge: A/D, Sol/Sağ Ok veya alttaki butonlar. Radar: Tıkla/Dokun veya 1-6 tuşları.'
+      },
+      {
+        id: 7, name: 'DİKKAT Protokolü', skill: 'Bütünleşik Final', letter: '★',
+        badge: 'DİKKAT Mimarı',
+        balanced: { time: 70, lives: 4, target: 6 },
+        expert: { time: 50, lives: 3, target: 6 },
+        desc: 'Topladığın 6 karışık harften (K, T, İ, D, A, K) gizli kelimeyi çöz ve arenada süzülen harf kapsüllerini DOĞRU SIRAYLA yakala!',
+        controls: 'Kapsüllere tıkla/dokun veya klavyede sıradaki harf tuşuna bas.'
+      }
+    ];
+
+    const State = {
+      mode: 'balanced', // 'balanced' | 'expert'
+      stageIndex: 0,    // 0..6
+      score: 0,
+      lives: 4,
+      maxLives: 4,
+      timeLeft: 60,
+      running: false,
+      earnedLetters: [false, false, false, false, false, false],
+      unlockedBadges: [false, false, false, false, false, false, false],
+      totalHits: 0,
+      totalMisses: 0,
+      reactionTimes: [],
+      stageScores: [0, 0, 0, 0, 0, 0, 0]
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    /* =========================================================================
+       4. YARDIMCI FONKSİYONLAR (EKRAN, HUD, MODAL, KOORDİNAT)
+       ========================================================================= */
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      $(id).classList.add('active');
+    }
+
+    function getCanvasCoords(canvas, evt) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function createCanvasMount() {
+      const mount = $('stage-mount');
+      mount.innerHTML = '';
+      const frame = document.createElement('div');
+      frame.className = 'canvas-frame';
+      const canvas = document.createElement('canvas');
+      canvas.className = 'game-canvas';
+      canvas.width = 900;
+      canvas.height = 520;
+      frame.appendChild(canvas);
+      mount.appendChild(frame);
+      return { canvas, ctx: canvas.getContext('2d'), mount };
+    }
+
+    function setFeedback(text, color = 'var(--cyan)') {
+      const el = $('feedback-msg');
+      el.textContent = text;
+      el.style.color = color;
+    }
+
+    function setProgress(cur, target, label = 'İlerleme') {
+      $('feedback-progress').textContent = `${label}: ${cur} / ${target}`;
+    }
+
+    function updateHUD() {
+      const st = STAGES[State.stageIndex];
+      $('hud-stage-label').textContent = `Aşama ${st.id}/7 • ${st.name}`;
+      const modeTag = $('hud-mode-tag');
+      modeTag.textContent = State.mode === 'balanced' ? 'Dengeli Mod' : 'Uzman Mod';
+      modeTag.className = `tag ${State.mode === 'balanced' ? 'emerald' : 'amber'}`;
+
+      $('hud-score').textContent = State.score;
+      $('hud-time').textContent = Math.max(0, Math.ceil(State.timeLeft));
+      $('hud-timer-box').classList.toggle('danger', State.timeLeft <= 10 && State.running);
+
+      // Can ikonları
+      let heartsHtml = '';
+      for (let i = 0; i < State.maxLives; i++) {
+        const alive = i < State.lives;
+        heartsHtml += `<svg width="16" height="16" viewBox="0 0 24 24" fill="${alive ? '#fb7185' : '#334155'}" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+      }
+      $('hud-lives').innerHTML = heartsHtml;
+
+      // Şifre harfleri yuvaları
+      let lettersHtml = '';
+      SCRAMBLED_LETTERS.forEach((ch, idx) => {
+        const earned = State.earnedLetters[idx];
+        lettersHtml += `<div class="letter-slot ${earned ? 'earned' : ''}">${earned ? ch : '?'}</div>`;
+      });
+      $('hud-letters').innerHTML = lettersHtml;
+    }
+
+    function openModal(html) {
+      $('modal-card').innerHTML = html;
+      $('modal-backdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      $('modal-backdrop').classList.remove('open');
+    }
+
+    function addScore(basePts) {
+      const mult = State.mode === 'expert' ? 1.5 : 1;
+      const pts = Math.round(basePts * mult);
+      State.score += pts;
+      State.stageScores[State.stageIndex] += pts;
+      updateHUD();
+    }
+
+    function recordHit(rtMs = null) {
+      State.totalHits++;
+      if (rtMs !== null && rtMs > 80 && rtMs < 5000) State.reactionTimes.push(rtMs);
+      Sound.hit();
+    }
+
+    function damageLife(msg) {
+      State.totalMisses++;
+      State.lives = Math.max(0, State.lives - 1);
+      Sound.miss();
+      setFeedback(msg, 'var(--coral)');
+      updateHUD();
+      if (State.lives <= 0) {
+        finishStage(false, 'Sistem bütünlüğün tükendi! Hatalardan ders çıkarıp tekrar dene.');
+      }
+    }
+
+    /* =========================================================================
+       5. AŞAMA AKIŞI (BRİFİNG -> OYNA -> SONUÇ -> FİNAL KARNESİ)
+       ========================================================================= */
+    function openStageBriefing(idx) {
+      LoopManager.clearAll();
+      State.running = false;
+      State.stageIndex = idx;
+      const st = STAGES[idx];
+      const cfg = st[State.mode];
+      State.lives = cfg.lives;
+      State.maxLives = cfg.lives;
+      State.timeLeft = cfg.time;
+      showScreen('screen-game');
+      updateHUD();
+      $('stage-mount').innerHTML = '';
+      setFeedback('Brifingi incele ve aşamayı başlat.', 'var(--cyan)');
+      setProgress(0, cfg.target);
+
+      openModal(`
+        <span class="tag">${st.id} / 7 • ${st.skill.toUpperCase()}</span>
+        <h2>${st.name}</h2>
+        <p>${st.desc}</p>
+        <div class="info-box">
+          <strong>Kontroller:</strong> ${st.controls}<br/>
+          <strong>Süre:</strong> ${cfg.time} sn &nbsp;|&nbsp; <strong>Can:</strong> ${cfg.lives} &nbsp;|&nbsp; <strong>Ödül Harfi:</strong> ${st.id <= 6 ? 'Gizli Harf' : 'DİKKAT Finali'}
+        </div>
+        <button type="button" id="btn-launch-stage" class="btn btn-emerald">🚀 Aşamayı Başlat</button>
+      `);
+
+      $('btn-launch-stage').addEventListener('click', () => {
+        closeModal();
+        startStage(idx);
+      });
+    }
+
+    function startStage(idx) {
+      LoopManager.clearAll();
+      const st = STAGES[idx];
+      const cfg = st[State.mode];
+      State.lives = cfg.lives;
+      State.maxLives = cfg.lives;
+      State.timeLeft = cfg.time;
+      State.running = true;
+      updateHUD();
+
+      // Merkezi Geri Sayım Sayacı
+      LoopManager.interval(() => {
+        if (!State.running) return;
+        State.timeLeft -= 1;
+        updateHUD();
+        if (State.timeLeft <= 0) {
+          finishStage(false, 'Süre doldu! Biraz daha hızlı karar vererek başarabilirsin.');
+        }
+      }, 1000);
+
+      const runners = [
+        runStage1, runStage2, runStage3, runStage4, runStage5, runStage6, runStage7
+      ];
+      runners[idx](cfg);
+    }
+
+    function finishStage(won, reasonMsg = '') {
+      if (!State.running) return;
+      State.running = false;
+      LoopManager.clearAll();
+      const st = STAGES[State.stageIndex];
+
+      if (won) {
+        addScore(Math.round(State.timeLeft * 5) + State.lives * 40);
+        State.unlockedBadges[State.stageIndex] = true;
+        if (State.stageIndex < 6) {
+          State.earnedLetters[State.stageIndex] = true;
+          Sound.letter();
+        } else {
+          Sound.win();
+        }
+        updateHUD();
+
+        if (State.stageIndex === 6) {
+          showFinalReport();
+          return;
+        }
+
+        openModal(`
+          <span class="tag emerald">AŞAMA ${st.id} TAMAMLANDI!</span>
+          <h2>Harika İş! Rozet: ${st.badge}</h2>
+          <p>SİNAPS-7 şifresinden yeni bir harf ele geçirdin:</p>
+          <div class="earned-letter-big">${st.letter}</div>
+          <div class="info-box" style="text-align:center;">
+            <strong>Toplam Puan:</strong> ${State.score} &nbsp;|&nbsp; <strong>Kalan Süre:</strong> ${Math.ceil(State.timeLeft)} sn
+          </div>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" id="btn-next-stage" class="btn btn-emerald">Sonraki Aşama ➔</button>
+            <button type="button" id="btn-retry-win" class="btn btn-ghost">Tekrar Oyna</button>
+          </div>
+        `);
+
+        $('btn-next-stage').addEventListener('click', () => {
+          closeModal();
+          openStageBriefing(State.stageIndex + 1);
+        });
+        $('btn-retry-win').addEventListener('click', () => {
+          closeModal();
+          openStageBriefing(State.stageIndex);
+        });
+      } else {
+        openModal(`
+          <span class="tag amber">GÖREV TAMAMLANAMADI</span>
+          <h2>Pes Etmek Yok!</h2>
+          <p>${reasonMsg}</p>
+          <div class="info-box">
+            <strong>İpucu:</strong> ${st.desc}
+          </div>
+          <button type="button" id="btn-retry-lose" class="btn btn-amber">🔄 Aşamayı Tekrar Dene</button>
+        `);
+        $('btn-retry-lose').addEventListener('click', () => {
+          closeModal();
+          startStage(State.stageIndex);
+        });
+      }
+    }
+
+    /* =========================================================================
+       AŞAMA 1: SİNYAL AVCISI (SEÇİCİ DİKKAT)
+       ========================================================================= */
+    function runStage1(cfg) {
+      const { canvas, ctx } = createCanvasMount();
+      const SHAPES = [
+        { key: 'hex-cyan', label: 'SİYAN ALTIGEN', shape: 'hex', color: '#22d3ee' },
+        { key: 'tri-amber', label: 'KEHRİBAR ÜÇGEN', shape: 'tri', color: '#fbbf24' },
+        { key: 'cir-emerald', label: 'ZÜMRÜT DAİRE', shape: 'cir', color: '#34d399' },
+        { key: 'sq-violet', label: 'MOR KARE', shape: 'sq', color: '#a78bfa' }
+      ];
+
+      let hits = 0;
+      let targetDef = SHAPES[0];
+      let nodes = [];
+      let spawnTimer = 0;
+      setProgress(0, cfg.target, 'Yakalanan');
+      setFeedback(`Hedef: ${targetDef.label}! Doğru sinyalleri yakala.`, targetDef.color);
+
+      function pickNewTarget() {
+        const next = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+        targetDef = next;
+        setFeedback(`⚡ HEDEF DEĞİŞTİ: ${targetDef.label} yakala!`, targetDef.color);
+      }
+
+      function drawShape(shape, x, y, r, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        if (shape === 'cir') {
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+        } else if (shape === 'sq') {
+          ctx.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
+        } else if (shape === 'tri') {
+          ctx.moveTo(x, y - r);
+          ctx.lineTo(x + r * 0.95, y + r * 0.82);
+          ctx.lineTo(x - r * 0.95, y + r * 0.82);
+          ctx.closePath();
+        } else {
+          for (let i = 0; i < 6; i++) {
+            const a = (Math.PI / 3) * i - Math.PI / 6;
+            const px = x + Math.cos(a) * r;
+            const py = y + Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+        }
+        ctx.fill();
+      }
+
+      function spawnNode() {
+        if (nodes.length >= 7) return;
+        const usedKeys = new Set(nodes.map(n => n.numKey));
+        let numKey = 1;
+        while (usedKeys.has(numKey) && numKey <= 9) numKey++;
+        if (numKey > 9) return;
+
+        const isTarget = Math.random() < 0.48;
+        const def = isTarget
+          ? targetDef
+          : SHAPES.filter(s => s.key !== targetDef.key)[Math.floor(Math.random() * 3)];
+
+        let x = 100, y = 160;
+        for (let tries = 0; tries < 20; tries++) {
+          x = 75 + Math.random() * 750;
+          y = 140 + Math.random() * 320;
+          if (nodes.every(n => Math.hypot(n.x - x, n.y - y) > 95)) break;
+        }
+        const maxLife = State.mode === 'balanced' ? 4.2 : 2.9;
+        nodes.push({
+          x, y, r: 34, def, numKey,
+          life: maxLife, maxLife, spawnAt: performance.now()
+        });
+      }
+
+      function tryHitNode(node) {
+        if (!node || !State.running) return;
+        nodes = nodes.filter(n => n !== node);
+        if (node.def.key === targetDef.key) {
+          hits++;
+          recordHit(performance.now() - node.spawnAt);
+          addScore(100);
+          setProgress(hits, cfg.target, 'Yakalanan');
+          setFeedback(`Harika! ${targetDef.label} yakalandı.`, 'var(--emerald)');
+          if (hits >= cfg.target) {
+            finishStage(true);
+            return;
+          }
+          if (hits % 4 === 0) pickNewTarget();
+        } else {
+          damageLife(`Yanlış sinyal! Aranan: ${targetDef.label}.`);
+        }
+      }
+
+      function handlePointer(evt) {
+        evt.preventDefault();
+        const { x, y } = getCanvasCoords(canvas, evt);
+        const hit = nodes.find(n => Math.hypot(n.x - x, n.y - y) <= n.r + 10);
+        if (hit) tryHitNode(hit);
+      }
+
+      LoopManager.on(canvas, 'mousedown', handlePointer);
+      LoopManager.on(canvas, 'touchstart', handlePointer, { passive: false });
+      LoopManager.on(window, 'keydown', (e) => {
+        if (!State.running) return;
+        const num = parseInt(e.key, 10);
+        if (num >= 1 && num <= 9) {
+          const hit = nodes.find(n => n.numKey === num);
+          if (hit) tryHitNode(hit);
+        }
+      });
+
+      LoopManager.raf((dt) => {
+        if (!State.running) return;
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnNode();
+          spawnTimer = State.mode === 'balanced' ? 0.78 : 0.55;
+        }
+
+        nodes.forEach(n => n.life -= dt);
+        nodes = nodes.filter(n => n.life > 0);
+
+        // Çizim
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, 900, 520);
+
+        // Üst Hedef Kutusu
+        ctx.fillStyle = '#111827';
+        ctx.strokeStyle = targetDef.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(220, 14, 460, 62, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        drawShape(targetDef.shape, 265, 45, 18, targetDef.color);
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = '800 20px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`HEDEF: ${targetDef.label}`, 300, 45);
+
+        // Sinyaller
+        nodes.forEach(n => {
+          const ratio = Math.max(0, n.life / n.maxLife);
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+          ctx.strokeStyle = n.def.color;
+          ctx.lineWidth = 4;
+          ctx.stroke();
+
+          drawShape(n.def.shape, n.x, n.y, n.r * 0.78, n.def.color);
+
+          ctx.fillStyle = '#090e1a';
+          ctx.font = '900 18px "Segoe UI", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(n.numKey), n.x, n.y + 1);
+        });
+      });
+    }
+
+    /* =========================================================================
+       AŞAMA 2: STROOP MATRİSİ (TEMİZ HTML KART ARAYÜZÜ)
+       ========================================================================= */
+    function runStage2(cfg) {
+      const COLORS = [
+        { name: 'KIRMIZI', hex: '#fb7185', key: 'A' },
+        { name: 'MAVİ', hex: '#22d3ee', key: 'S' },
+        { name: 'YEŞİL', hex: '#34d399', key: 'D' },
+        { name: 'SARI', hex: '#fbbf24', key: 'F' }
+      ];
+
+      const mount = $('stage-mount');
+      mount.innerHTML = `
+        <div class="stroop-box">
+          <div id="st-rule" class="stroop-rule-badge ink">YAZI RENGİNİ SEÇ</div>
+          <div id="st-word" class="stroop-word-display">KIRMIZI</div>
+          <div class="stroop-timer-track"><div id="st-bar" class="stroop-timer-fill"></div></div>
+          <div id="st-btns" class="stroop-btn-grid"></div>
+        </div>
+      `;
+
+      let correct = 0;
+      let rule = 'INK';
+      let wordIdx = 0;
+      let inkIdx = 1;
+      const qMax = State.mode === 'balanced' ? 4.8 : 3.2;
+      let qTime = qMax;
+      let qStart = performance.now();
+
+      function renderButtons() {
+        const grid = $('st-btns');
+        grid.innerHTML = COLORS.map((c, i) => `
+          <button type="button" class="stroop-choice" data-idx="${i}">
+            <span>${c.name}</span>
+            <span class="kbd-hint">${c.key} / ${i + 1}</span>
+          </button>
+        `).join('');
+        grid.querySelectorAll('.stroop-choice').forEach(btn => {
+          btn.addEventListener('click', () => answer(parseInt(btn.dataset.idx, 10)));
+        });
+      }
+
+      function nextQuestion() {
+        rule = Math.random() < 0.5 ? 'INK' : 'WORD';
+        wordIdx = Math.floor(Math.random() * 4);
+        do { inkIdx = Math.floor(Math.random() * 4); } while (inkIdx === wordIdx);
+
+        const ruleEl = $('st-rule');
+        ruleEl.textContent = rule === 'INK' ? '🎨 YAZI RENGİNİ SEÇ' : '📖 KELİMENİN ANLAMINI SEÇ';
+        ruleEl.className = `stroop-rule-badge ${rule === 'INK' ? 'ink' : 'word'}`;
+
+        const wordEl = $('st-word');
+        wordEl.textContent = COLORS[wordIdx].name;
+        wordEl.style.color = COLORS[inkIdx].hex;
+
+        qTime = qMax;
+        qStart = performance.now();
+      }
+
+      function answer(choiceIdx) {
+        if (!State.running) return;
+        const expected = rule === 'INK' ? inkIdx : wordIdx;
+        if (choiceIdx === expected) {
+          correct++;
+          recordHit(performance.now() - qStart);
+          addScore(110);
+          setProgress(correct, cfg.target, 'Doğru');
+          setFeedback('Mükemmel odak! Beynin çeldiriciye kanmadı.', 'var(--emerald)');
+          if (correct >= cfg.target) {
+            finishStage(true);
+            return;
+          }
+          nextQuestion();
+        } else {
+          damageLife(`Dikkat! Kural: ${rule === 'INK' ? 'YAZI RENGİ' : 'KELİME ANLAMI'} idi.`);
+          if (State.running) nextQuestion();
+        }
+      }
+
+      renderButtons();
+      nextQuestion();
+      setProgress(0, cfg.target, 'Doğru');
+
+      LoopManager.on(window, 'keydown', (e) => {
+        if (!State.running) return;
+        const k = e.key.toLowerCase();
+        const map = { a: 0, s: 1, d: 2, f: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+        if (k in map) answer(map[k]);
+      });
+
+      LoopManager.raf((dt) => {
+        if (!State.running) return;
+        qTime -= dt;
+        const pct = Math.max(0, (qTime / qMax) * 100);
+        const bar = $('st-bar');
+        if (bar) bar.style.width = `${pct}%`;
+        if (qTime <= 0) {
+          damageLife('Soru süresi doldu! Daha hızlı karar ver.');
+          if (State.running) nextQuestion();
+        }
+      });
+    }
+
+    /* =========================================================================
+       AŞAMA 3: LAZER LABİRENTİ (EL-GÖZ KOORDİNASYONU)
+       ========================================================================= */
+    function runStage3(cfg) {
+      const { canvas, ctx } = createCanvasMount();
+      const walls = [
+        { x: 0, y: 0, w: 900, h: 16 }, { x: 0, y: 504, w: 900, h: 16 },
+        { x: 0, y: 0, w: 16, h: 520 }, { x: 884, y: 0, w: 16, h: 520 },
+        { x: 180, y: 16, w: 18, h: 340 },
+        { x: 380, y: 160, w: 18, h: 344 },
+        { x: 580, y: 16, w: 18, h: 340 },
+        { x: 730, y: 170, w: 18, h: 334 }
+      ];
+
+      const spdMul = State.mode === 'balanced' ? 1 : 1.45;
+      const lasers = [
+        { x: 198, y: 260, w: 182, h: 10, period: 3.4 / spdMul, phase: 0 },
+        { x: 398, y: 180, w: 182, h: 10, period: 3.0 / spdMul, phase: 1.2 },
+        { x: 598, y: 310, w: 132, h: 10, period: 2.8 / spdMul, phase: 0.6 }
+      ];
+
+      const nodes = [
+        { x: 290, y: 80, got: false },
+        { x: 490, y: 440, got: false },
+        { x: 660, y: 85, got: false }
+      ];
+      const portal = { x: 815, y: 435, r: 28 };
+
+      const player = { x: 85, y: 85, r: 15, safeX: 85, safeY: 85, shield: 1.5 };
+      const keys = {};
+      let pointerTarget = null;
+      let elapsed = 0;
+
+      setProgress(0, 3, 'Veri Düğümü');
+      setFeedback('3 Altın Düğümü topla ve yeşil Çıkış Portalına ulaş!', 'var(--cyan)');
+
+      LoopManager.on(window, 'keydown', (e) => { keys[e.key.toLowerCase()] = true; });
+      LoopManager.on(window, 'keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+      function setPtr(e) { e.preventDefault(); pointerTarget = getCanvasCoords(canvas, e); }
+      LoopManager.on(canvas, 'mousedown', setPtr);
+      LoopManager.on(canvas, 'mousemove', (e) => { if (pointerTarget) setPtr(e); });
+      LoopManager.on(window, 'mouseup', () => { pointerTarget = null; });
+      LoopManager.on(canvas, 'touchstart', setPtr, { passive: false });
+      LoopManager.on(canvas, 'touchmove', setPtr, { passive: false });
+      LoopManager.on(window, 'touchend', () => { pointerTarget = null; });
+
+      function rectCircleHit(rx, ry, rw, rh, cx, cy, cr) {
+        const nx = Math.max(rx, Math.min(cx, rx + rw));
+        const ny = Math.max(ry, Math.min(cy, ry + rh));
+        return Math.hypot(cx - nx, cy - ny) < cr;
+      }
+
+      function hitHazard(msg) {
+        if (player.shield > 0) return;
+        player.x = player.safeX;
+        player.y = player.safeY;
+        player.shield = 1.5;
+        pointerTarget = null;
+        damageLife(msg);
+      }
+
+      LoopManager.raf((dt) => {
+        if (!State.running) return;
+        elapsed += dt;
+        if (player.shield > 0) player.shield = Math.max(0, player.shield - dt);
+
+        const moveSpd = 240;
+        let dx = 0, dy = 0;
+        if (keys['arrowleft'] || keys['a']) dx -= 1;
+        if (keys['arrowright'] || keys['d']) dx += 1;
+        if (keys['arrowup'] || keys['w']) dy -= 1;
+        if (keys['arrowdown'] || keys['s']) dy += 1;
+
+        if (dx !== 0 || dy !== 0) {
+          const len = Math.hypot(dx, dy);
+          player.x += (dx / len) * moveSpd * dt;
+          player.y += (dy / len) * moveSpd * dt;
+        } else if (pointerTarget) {
+          const vx = pointerTarget.x - player.x;
+          const vy = pointerTarget.y - player.y;
+          const dist = Math.hypot(vx, vy);
+          if (dist > 4) {
+            const step = Math.min(dist, moveSpd * 1.15 * dt);
+            player.x += (vx / dist) * step;
+            player.y += (vy / dist) * step;
+          }
+        }
+
+        // Duvar çarpışması
+        for (const w of walls) {
+          if (rectCircleHit(w.x, w.y, w.w, w.h, player.x, player.y, player.r)) {
+            hitHazard('Duvara çarptın! Kontrol noktasına dönüldü (1.5 sn kalkan aktif).');
+            break;
+          }
+        }
+
+        // Lazer kontrolü
+        lasers.forEach(l => {
+          const cyc = ((elapsed + l.phase) % l.period) / l.period;
+          l.state = cyc < 0.42 ? 'off' : (cyc < 0.62 ? 'warn' : 'on');
+          if (l.state === 'on' && rectCircleHit(l.x, l.y, l.w, l.h, player.x, player.y, player.r)) {
+            hitHazard('Lazere yakalandın! Kesikli uyarı çizgisini takip et.');
+          }
+        });
+
+        // Veri düğümleri
+        let gotCount = 0;
+        nodes.forEach(n => {
+          if (!n.got && Math.hypot(player.x - n.x, player.y - n.y) < player.r + 16) {
+            n.got = true;
+            player.safeX = n.x;
+            player.safeY = n.y;
+            recordHit();
+            addScore(150);
+            setFeedback('Altın Veri Düğümü alındı! Yeni güvenli kontrol noktası kaydedildi.', 'var(--amber)');
+          }
+          if (n.got) gotCount++;
+        });
+        setProgress(gotCount, 3, 'Veri Düğümü');
+
+        // Portal
+        if (gotCount === 3 && Math.hypot(player.x - portal.x, player.y - portal.y) < player.r + portal.r) {
+          finishStage(true);
+          return;
+        }
+
+        // Çizim
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, 900, 520);
+
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#334155';
+        walls.forEach(w => { ctx.fillRect(w.x, w.y, w.w, w.h); ctx.strokeRect(w.x, w.y, w.w, w.h); });
+
+        // Lazerler
+        lasers.forEach(l => {
+          if (l.state === 'warn') {
+            ctx.save();
+            ctx.setLineDash([8, 8]);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(l.x, l.y + l.h / 2);
+            ctx.lineTo(l.x + l.w, l.y + l.h / 2);
+            ctx.stroke();
+            ctx.restore();
+          } else if (l.state === 'on') {
+            ctx.fillStyle = '#fb7185';
+            ctx.shadowColor = '#fb7185';
+            ctx.shadowBlur = 12;
+            ctx.fillRect(l.x, l.y, l.w, l.h);
+            ctx.shadowBlur = 0;
+          }
+        });
+
+        // Düğümler
+        nodes.forEach(n => {
+          if (n.got) return;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, 14, 0, Math.PI * 2);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+
+        // Çıkış Portalı
+        ctx.beginPath();
+        ctx.arc(portal.x, portal.y, portal.r, 0, Math.PI * 2);
+        ctx.fillStyle = gotCount === 3 ? 'rgba(52, 211, 153, 0.25)' : 'rgba(100, 116, 139, 0.2)';
+        ctx.fill();
+        ctx.strokeStyle = gotCount === 3 ? '#34d399' : '#64748b';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = '800 12px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(gotCount === 3 ? 'ÇIKIŞ' : 'KİLİTLİ', portal.x, portal.y);
+
+        // Oyuncu
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#22d3ee';
+        ctx.fill();
+        if (player.shield > 0) {
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, player.r + 6, 0, Math.PI * 2);
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+      });
+    }
+
+    /* =========================================================================
+       AŞAMA 4: KUANTUM İZLEYİCİ (ÇOKLU NESNE TAKİBİ - MOT)
+       ========================================================================= */
+    function runStage4(cfg) {
+      const { canvas, ctx } = createCanvasMount();
+      const waves = State.mode === 'balanced'
+        ? [{ total: 5, targets: 2, spd: 120 }, { total: 6, targets: 2, spd: 145 }, { total: 7, targets: 3, spd: 165 }]
+        : [{ total: 6, targets: 2, spd: 160 }, { total: 7, targets: 3, spd: 190 }, { total: 9, targets: 3, spd: 215 }];
+
+      let waveIdx = 0;
+      let phase = 'MEMORIZE'; // MEMORIZE -> TRACK -> SELECT
+      let phaseTimer = 2.5;
+      let orbs = [];
+      let foundInWave = 0;
+
+      function startWave() {
+        const w = waves[waveIdx];
+        orbs = [];
+        foundInWave = 0;
+        phase = 'MEMORIZE';
+        phaseTimer = 2.5;
+        setProgress(waveIdx, 3, 'Dalga');
+        setFeedback(`Dalga ${waveIdx + 1}/3: Altın halkalı ${w.targets} küreyi ezberle!`, 'var(--amber)');
+
+        for (let i = 0; i < w.total; i++) {
+          let x = 100, y = 100;
+          for (let t = 0; t < 30; t++) {
+            x = 70 + Math.random() * 760;
+            y = 70 + Math.random() * 380;
+            if (orbs.every(o => Math.hypot(o.x - x, o.y - y) > 76)) break;
+          }
+          const ang = Math.random() * Math.PI * 2;
+          orbs.push({
+            x, y, r: 28,
+            vx: Math.cos(ang) * w.spd,
+            vy: Math.sin(ang) * w.spd,
+            isTarget: i < w.targets,
+            picked: false
+          });
+        }
+      }
+
+      startWave();
+
+      function handleSelect(evt) {
+        if (!State.running || phase !== 'SELECT') return;
+        evt.preventDefault();
+        const { x, y } = getCanvasCoords(canvas, evt);
+        const orb = orbs.find(o => !o.picked && Math.hypot(o.x - x, o.y - y) <= o.r + 10);
+        if (!orb) return;
+        orb.picked = true;
+        if (orb.isTarget) {
+          foundInWave++;
+          recordHit();
+          addScore(120);
+          if (foundInWave >= waves[waveIdx].targets) {
+            waveIdx++;
+            if (waveIdx >= waves.length) {
+              finishStage(true);
+            } else {
+              startWave();
+            }
+          }
+        } else {
+          damageLife('Yanlış küre! Gözlerinle grubu bir bütün olarak takip et.');
+        }
+      }
+
+      LoopManager.on(canvas, 'mousedown', handleSelect);
+      LoopManager.on(canvas, 'touchstart', handleSelect, { passive: false });
+
+      LoopManager.raf((dt) => {
+        if (!State.running) return;
+        if (phase === 'MEMORIZE') {
+          phaseTimer -= dt;
+          if (phaseTimer <= 0) {
+            phase = 'TRACK';
+            phaseTimer = 5.0;
+            setFeedback('Şimdi hareket ediyorlar! Gözünü ayırma!', 'var(--cyan)');
+          }
+        } else if (phase === 'TRACK') {
+          phaseTimer -= dt;
+          orbs.forEach(o => {
+            o.x += o.vx * dt;
+            o.y += o.vy * dt;
+            if (o.x < o.r + 14 || o.x > 900 - o.r - 14) o.vx *= -1;
+            if (o.y < o.r + 14 || o.y > 520 - o.r - 14) o.vy *= -1;
+          });
+          // Basit çarpışma sekmesi
+          for (let i = 0; i < orbs.length; i++) {
+            for (let j = i + 1; j < orbs.length; j++) {
+              const a = orbs[i], b = orbs[j];
+              const d = Math.hypot(b.x - a.x, b.y - a.y);
+              if (d < a.r + b.r + 4 && d > 0) {
+                const tx = a.vx, ty = a.vy;
+                a.vx = b.vx; a.vy = b.vy;
+                b.vx = tx; b.vy = ty;
+              }
+            }
+          }
+          if (phaseTimer <= 0) {
+            phase = 'SELECT';
+            setFeedback(`Küreler durdu! Takip ettiğin ${waves[waveIdx].targets} hedef küreyi seç.`, 'var(--emerald)');
+          }
+        }
+
+        // Çizim
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, 900, 520);
+
+        orbs.forEach(o => {
+          ctx.beginPath();
+          ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+          if (o.picked) {
+            ctx.fillStyle = o.isTarget ? '#34d399' : '#fb7185';
+          } else {
+            ctx.fillStyle = '#1e293b';
+          }
+          ctx.fill();
+          ctx.lineWidth = (phase === 'MEMORIZE' && o.isTarget) ? 5 : 2;
+          ctx.strokeStyle = (phase === 'MEMORIZE' && o.isTarget) ? '#fbbf24' : '#38bdf8';
+          ctx.stroke();
+        });
+      });
+    }
+
+    /* =========================================================================
+       AŞAMA 5: RİTİM REFLEKSİ (TEPKİ HIZI & KETLEME)
+       ========================================================================= */
+    function runStage5(cfg) {
+      const { canvas, ctx, mount } = createCanvasMount();
+      const KEYS = ['d', 'f', 'j', 'k'];
+      const LABELS = ['D', 'F', 'J', 'K'];
+      const HIT_Y = 435;
+      const LANE_W = 900 / 4;
+
+      const padRow = document.createElement('div');
+      padRow.className = 'controls-row';
+      padRow.innerHTML = LABELS.map((lbl, i) => `
+        <button type="button" class="rhythm-pad" data-lane="${i}">${lbl}</button>
+      `).join('');
+      mount.appendChild(padRow);
+
+      let hits = 0;
+      let combo = 0;
+      let blocks = [];
+      let spawnTimer = 0.6;
+      const hitWindow = State.mode === 'balanced' ? 62 : 44;
+      const speed = State.mode === 'balanced' ? 210 : 285;
+
+      setProgress(0, cfg.target, 'Başarılı Vuruş');
+      setFeedback('Bloklar parlak çizgiye gelince bas! KIRMIZI virüslere basma!', 'var(--cyan)');
+
+      function triggerLane(lane) {
+        if (!State.running) return;
+        const pad = padRow.querySelector(`[data-lane="${lane}"]`);
+        if (pad) {
+          pad.classList.add('pressed');
+          LoopManager.timeout(() => pad.classList.remove('pressed'), 120);
+        }
+
+        let best = null, bestDist = 999;
+        for (const b of blocks) {
+          if (b.lane === lane && !b.done) {
+            const d = Math.abs(b.y - HIT_Y);
+            if (d <= hitWindow && d < bestDist) { bestDist = d; best = b; }
+          }
+        }
+        if (!best) return;
+        best.done = true;
+
+        if (best.virus) {
+          combo = 0;
+          damageLife('Kırmızı Virüs bloğuna bastın! Dürtünü kontrol et.');
+        } else {
+          hits++;
+          combo++;
+          const rt = Math.round((bestDist / speed) * 1000 + 180);
+          recordHit(rt);
+          addScore(bestDist < 24 ? 120 : 90);
+          setProgress(hits, cfg.target, 'Başarılı Vuruş');
+          setFeedback(`${bestDist < 24 ? 'MÜKEMMEL!' : 'İYİ!'} Kombo: ${combo}x (${rt} ms)`, 'var(--emerald)');
+          if (hits >= cfg.target) finishStage(true);
+        }
+      }
+
+      padRow.querySelectorAll('.rhythm-pad').forEach(btn => {
+        const lane = parseInt(btn.dataset.lane, 10);
+        LoopManager.on(btn, 'mousedown', () => triggerLane(lane));
+        LoopManager.on(btn, 'touchstart', (e) => { e.preventDefault(); triggerLane(lane); }, { passive: false });
+      });
+
+      LoopManager.on(window, 'keydown', (e) => {
+        const idx = KEYS.indexOf(e.key.toLowerCase());
+        if (idx !== -1) triggerLane(idx);
+      });
+
+      LoopManager.raf((dt) => {
+        if (!State.running) return;
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          const lane = Math.floor(Math.random() * 4);
+          blocks.push({ lane, y: -30, virus: Math.random() < 0.24, done: false });
+          spawnTimer = State.mode === 'balanced' ? 0.92 : 0.65;
+        }
+
+        blocks.forEach(b => b.y += speed * dt);
+        blocks = blocks.filter(b => !b.done && b.y < 540);
+
+        // Çizim
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, 900, 520);
+
+        for (let i = 1; i < 4; i++) {
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(i * LANE_W, 0);
+          ctx.lineTo(i * LANE_W, 520);
+          ctx.stroke();
+        }
+
+        // Vuruş çizgisi
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.14)';
+        ctx.fillRect(0, HIT_Y - 26, 900, 52);
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, HIT_Y);
+        ctx.lineTo(900, HIT_Y);
+        ctx.stroke();
+
+        // Bloklar
+        blocks.forEach(b => {
+          const bx = b.lane * LANE_W + 34;
+          const bw = LANE_W - 68;
+          ctx.fillStyle = b.virus ? '#fb7185' : '#34d399';
+          ctx.beginPath();
+          ctx.roundRect(bx, b.y - 20, bw, 40, 10);
+          ctx.fill();
+          ctx.fillStyle = '#090e1a';
+          ctx.font = '900 18px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(b.virus ? '✕ VİRÜS' : LABELS[b.lane], bx + bw / 2, b.y);
+        });
+      });
+    }
+
+    /* =========================================================================
+       AŞAMA 6: ÇİFT ÇEKİRDEK KAOSU (BÖLÜNMÜŞ DİKKAT)
+       ========================================================================= */
+    function runStage6(cfg) {
+      const { canvas, ctx, mount } = createCanvasMount();
+
+      const ctrl = document.createElement('div');
+      ctrl.className = 'dual-controls';
+      ctrl.innerHTML = `
+        <div class="balance-pad-group">
+          <button type="button" id="pad-left" class="balance-pad">◀ SOLA İT (A / ←)</button>
+          <button type="button" id="pad-right" class="balance-pad">SAĞA İT (D / →) ▶</button>
+        </div>
+        <span class="tag">SAĞ RADAR: Tıkla veya 1-6 Tuşları</span>
+      `;
+      mount.appendChild(ctrl);
+
+      let corePos = 0; // -1..1 (yeşil alan -0.45..0.45)
+      let wind = State.mode === 'balanced' ? 0.28 : 0.44;
+      let windTimer = 2.0;
+      let dangerTimer = 0;
+      let pushLeft = false, pushRight = false;
+
+      let cleared = 0;
+      const radarSlots = [];
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 3; c++) {
+          radarSlots.push({
+            idx: r * 3 + c,
+            x: 500 + c * 130,
+            y: 145 + r * 155,
+            w: 110, h: 110,
+            state: 'idle', // 'idle' | 'threat' | 'fake'
+            timer: 0, spawnAt: 0
+          });
+        }
+      }
+      let radarSpawn = 0.8;
+
+      setProgress(0, cfg.target, 'Tehdit');
+      setFeedback('Sol çekirdeği yeşil alanda tut, sağdaki mavi/altın tehditleri temizle!', 'var(--cyan)');
+
+      function bindHold(el, setFn) {
+        LoopManager.on(el, 'mousedown', () => setFn(true));
+        LoopManager.on(el, 'mouseup', () => setFn(false));
+        LoopManager.on(el, 'mouseleave', () => setFn(false));
+        LoopManager.on(el, 'touchstart', (e) => { e.preventDefault(); setFn(true); }, { passive: false });
+        LoopManager.on(el, 'touchend', () => setFn(false));
+      }
+      bindHold($('pad-left'), v => pushLeft = v);
+      bindHold($('pad-right'), v => pushRight = v);
+
+      function hitRadar(idx) {
+        if (!State.running) return;
+        const slot = radarSlots[idx];
+        if (!slot || slot.state === 'idle') return;
+        if (slot.state === 'threat') {
+          slot.state = 'idle';
+          cleared++;
+          recordHit(performance.now() - slot.spawnAt);
+          addScore(115);
+          setProgress(cleared, cfg.target, 'Tehdit');
+          setFeedback('Tehdit temizlendi! Dengeyi bırakma!', 'var(--emerald)');
+          if (cleared >= cfg.target) finishStage(true);
+        } else {
+          slot.state = 'idle';
+          damageLife('Kırmızı sahte alarma bastın! Sadece mavi/altın tehditlere bas.');
+        }
+      }
+
+      LoopManager.on(window, 'keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'a' || k === 'arrowleft') pushLeft = true;
+        if (k === 'd' || k === 'arrowright') pushRight = true;
+        const n = parseInt(k, 10);
+        if (n >= 1 && n <= 6) hitRadar(n - 1);
+      });
+      LoopManager.on(window, 'keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'a' || k === 'arrowleft') pushLeft = false;
+        if (k === 'd' || k === 'arrowright') pushRight = false;
+      });
+
+      function onRadarPtr(e) {
+        e.preventDefault();
+        const { x, y } = getCanvasCoords(canvas, e);
+        const hit = radarSlots.find(s => x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h);
+        if (hit) hitRadar(hit.idx);
+      }
+      LoopManager.on(canvas, 'mousedown', onRadarPtr);
+      LoopManager.on(canvas, 'touchstart', onRadarPtr, { passive: false });
+
+      LoopManager.raf((dt) => {
+        if (!State.running) return;
+        windTimer -= dt;
+        if (windTimer <= 0) {
+          const mag = State.mode === 'balanced' ? 0.34 : 0.52;
+          wind = (Math.random() < 0.5 ? -1 : 1) * (mag * (0.7 + Math.random() * 0.5));
+          windTimer = 1.8 + Math.random() * 1.4;
+        }
+        const push = (pushRight ? 1 : 0) - (pushLeft ? 1 : 0);
+        corePos += (wind + push * 1.15) * dt;
+        corePos = Math.max(-1, Math.min(1, corePos));
+
+        if (Math.abs(corePos) > 0.72) {
+          dangerTimer += dt;
+          if (dangerTimer >= 1.1) {
+            dangerTimer = 0;
+            corePos = 0;
+            damageLife('Çekirdek dengesi bozuldu! Kısa dokunuşlarla merkezde tut.');
+          }
+        } else {
+          dangerTimer = Math.max(0, dangerTimer - dt);
+        }
+
+        radarSpawn -= dt;
+        if (radarSpawn <= 0) {
+          const idle = radarSlots.filter(s => s.state === 'idle');
+          if (idle.length > 0) {
+            const pick = idle[Math.floor(Math.random() * idle.length)];
+            pick.state = Math.random() < 0.25 ? 'fake' : 'threat';
+            pick.timer = State.mode === 'balanced' ? 4.2 : 3.0;
+            pick.spawnAt = performance.now();
+          }
+          radarSpawn = State.mode === 'balanced' ? 1.25 : 0.9;
+        }
+
+        radarSlots.forEach(s => {
+          if (s.state !== 'idle') {
+            s.timer -= dt;
+            if (s.timer <= 0) s.state = 'idle';
+          }
+        });
+
+        // Çizim
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, 900, 520);
+
+        // Ayırıcı
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(450, 20);
+        ctx.lineTo(450, 500);
+        ctx.stroke();
+
+        // SOL PANEL: Denge Çekirdeği
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = '800 18px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('SOL: DENGE ÇEKİRDEĞİ', 225, 55);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 14px "Segoe UI", sans-serif';
+        ctx.fillText(wind > 0 ? 'Rüzgar: Sağa ➔' : 'Rüzgar: ◀ Sola', 225, 85);
+
+        // Ray
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(45, 235, 360, 44, 22);
+        ctx.fill();
+        // Yeşil merkez bölge
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.28)';
+        ctx.fillRect(140, 235, 170, 44);
+        // Çekirdek topu
+        const cx = 225 + corePos * 160;
+        ctx.beginPath();
+        ctx.arc(cx, 257, 20, 0, Math.PI * 2);
+        ctx.fillStyle = Math.abs(corePos) > 0.72 ? '#fb7185' : '#22d3ee';
+        ctx.fill();
+
+        // SAĞ PANEL: Tehdit Radarı
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = '800 18px "Segoe UI", sans-serif';
+        ctx.fillText('SAĞ: TEHDİT RADARI (1-6)', 675, 55);
+
+        radarSlots.forEach(s => {
+          ctx.fillStyle = s.state === 'threat' ? '#22d3ee' : (s.state === 'fake' ? '#fb7185' : '#111827');
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(s.x, s.y, s.w, s.h, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = s.state === 'idle' ? '#64748b' : '#090e1a';
+          ctx.font = '900 22px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const lbl = s.state === 'threat' ? `⚡ ${s.idx + 1}` : (s.state === 'fake' ? '✕' : String(s.idx + 1));
+          ctx.fillText(lbl, s.x + s.w / 2, s.y + s.h / 2);
+        });
+      });
+    }
+
+    /* =========================================================================
+       AŞAMA 7 (FİNAL): DİKKAT PROTOKOLÜ (ŞİFRE ÇÖZME + KOORDİNASYON)
+       ========================================================================= */
+    function runStage7(cfg) {
+      const mount = $('stage-mount');
+      mount.innerHTML = '';
+
+      const topPanel = document.createElement('div');
+      topPanel.className = 'final-word-panel';
+      topPanel.innerHTML = `
+        <div>
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:4px;">TOPLANAN KARIŞIK HARFLER:</div>
+          <div style="font-weight:900; color:var(--amber); letter-spacing:4px;">K &nbsp; T &nbsp; İ &nbsp; D &nbsp; A &nbsp; K</div>
+        </div>
+        <div id="pw-slots" class="word-slots-row"></div>
+        <button type="button" id="btn-final-hint" class="btn btn-ghost btn-sm" disabled>💡 İpucu (15s)</button>
+      `;
+      mount.appendChild(topPanel);
+
+      const frame = document.createElement('div');
+      frame.className = 'canvas-frame';
+      const canvas = document.createElement('canvas');
+      canvas.className = 'game-canvas';
+      canvas.width = 900;
+      canvas.height = 520;
+      frame.appendChild(canvas);
+      mount.appendChild(frame);
+      const ctx = canvas.getContext('2d');
+
+      let locked = 0;
+      let hintCountdown = 15;
+      const decoys = ['E', 'M', 'R', 'S', 'N'];
+      const spd = State.mode === 'balanced' ? 85 : 135;
+
+      const capsules = [
+        ...FINAL_WORD.map(ch => ({ ch, real: true })),
+        ...decoys.map(ch => ({ ch, real: false }))
+      ].map(item => {
+        const a = Math.random() * Math.PI * 2;
+        return {
+          ...item,
+          x: 70 + Math.random() * 760,
+          y: 70 + Math.random() * 380,
+          r: State.mode === 'balanced' ? 32 : 27,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          caught: false
+        };
+      });
+
+      function renderSlots() {
+        $('pw-slots').innerHTML = FINAL_WORD.map((ch, i) => `
+          <div class="pw-slot ${i < locked ? 'filled' : (i === locked ? 'next' : '')}">
+            ${i < locked ? ch : '_'}
+          </div>
+        `).join('');
+      }
+      renderSlots();
+      setProgress(0, 6, 'Kilitlenen Harf');
+      setFeedback('Karışık harflerden 6 harfli ana parolayı çöz ve harfleri SIRAYLA yakala!', 'var(--cyan)');
+
+      LoopManager.interval(() => {
+        if (!State.running || hintCountdown <= 0) return;
+        hintCountdown--;
+        const hb = $('btn-final-hint');
+        if (hb) {
+          if (hintCountdown <= 0) {
+            hb.disabled = false;
+            hb.textContent = '💡 İpucu Al';
+          } else {
+            hb.textContent = `💡 İpucu (${hintCountdown}s)`;
+          }
+        }
+      }, 1000);
+
+      LoopManager.on($('btn-final-hint'), 'click', () => {
+        setFeedback(`İpucu: Odaklanma anlamına gelen 6 harfli kelime! Sıradaki harf: "${FINAL_WORD[locked]}"`, 'var(--amber)');
+      });
+
+      function tryCatchCapsule(cap) {
+        if (!cap || cap.caught || !State.running) return;
+        const expected = FINAL_WORD[locked];
+        if (cap.real && cap.ch === expected) {
+          cap.caught = true;
+          locked++;
+          recordHit();
+          addScore(180);
+          renderSlots();
+          setProgress(locked, 6, 'Kilitlenen Harf');
+          setFeedback(`Harika! "${cap.ch}" harfi çekirdeğe kilitlendi!`, 'var(--emerald)');
+          if (locked >= FINAL_WORD.length) {
+            finishStage(true);
+          }
+        } else {
+          damageLife(`Yanlış harf ("${cap.ch}")! Parolanın sıradaki harfine odaklan.`);
+        }
+      }
+
+      function handlePtr(e) {
+        e.preventDefault();
+        const { x, y } = getCanvasCoords(canvas, e);
+        const cap = capsules.find(c => !c.caught && Math.hypot(c.x - x, c.y - y) <= c.r + 8);
+        if (cap) tryCatchCapsule(cap);
+      }
+
+      LoopManager.on(canvas, 'mousedown', handlePtr);
+      LoopManager.on(canvas, 'touchstart', handlePtr, { passive: false });
+      LoopManager.on(window, 'keydown', (e) => {
+        if (!State.running) return;
+        const ch = e.key.toLocaleUpperCase('tr-TR');
+        const cap = capsules.find(c => !c.caught && c.ch === ch);
+        if (cap) tryCatchCapsule(cap);
+      });
+
+      LoopManager.raf((dt) => {
+        if (!State.running) return;
+        capsules.forEach(c => {
+          if (c.caught) return;
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          if (c.x < c.r + 12 || c.x > 900 - c.r - 12) c.vx *= -1;
+          if (c.y < c.r + 12 || c.y > 520 - c.r - 12) c.vy *= -1;
+        });
+
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, 900, 520);
+
+        // Merkez Reaktör Halkası
+        ctx.beginPath();
+        ctx.arc(450, 260, 120, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.16)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        capsules.forEach(c => {
+          if (c.caught) return;
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+          ctx.fillStyle = '#1e293b';
+          ctx.fill();
+          ctx.strokeStyle = c.real ? '#22d3ee' : '#a78bfa';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.fillStyle = '#f1f5f9';
+          ctx.font = '900 24px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(c.ch, c.x, c.y + 1);
+        });
+      });
+    }
+
+    /* =========================================================================
+       6. FİNAL PERFORMANS KARNESİ
+       ========================================================================= */
+    function showFinalReport() {
+      showScreen('screen-report');
+      const totalAttempts = State.totalHits + State.totalMisses;
+      const acc = totalAttempts > 0 ? Math.round((State.totalHits / totalAttempts) * 100) : 100;
+      const avgRt = State.reactionTimes.length > 0
+        ? Math.round(State.reactionTimes.reduce((a, b) => a + b, 0) / State.reactionTimes.length)
+        : 420;
+
+      $('rep-score').textContent = State.score;
+      $('rep-acc').textContent = `${acc}%`;
+      $('rep-rt').textContent = `${avgRt} ms`;
+
+      // 6 Bilişsel Alan Çubukları
+      $('rep-skills').innerHTML = STAGES.slice(0, 6).map((st, idx) => {
+        const pct = Math.min(100, Math.max(55, Math.round((State.stageScores[idx] / 1200) * 100)));
+        return `
+          <div class="skill-row">
+            <div class="skill-row-head"><span>${st.skill} (${st.name})</span><span>${pct}%</span></div>
+            <div class="skill-track"><div class="skill-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join('');
+
+      // 7 Rozet
+      $('rep-badges').innerHTML = STAGES.map((st, idx) => {
+        const ok = State.unlockedBadges[idx];
+        return `
+          <div class="badge-item ${ok ? 'unlocked' : ''}">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="${ok ? '#fbbf24' : '#475569'}" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            <strong>${st.badge}</strong>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       7. BAŞLATMA VE BUTON OLAYLARI
+       ========================================================================= */
+    function resetGame(mode) {
+      State.mode = mode;
+      State.score = 0;
+      State.totalHits = 0;
+      State.totalMisses = 0;
+      State.reactionTimes = [];
+      State.earnedLetters = [false, false, false, false, false, false];
+      State.unlockedBadges = [false, false, false, false, false, false, false];
+      State.stageScores = [0, 0, 0, 0, 0, 0, 0];
+      openStageBriefing(0);
+    }
+
+    $('btn-mode-balanced').addEventListener('click', () => {
+      State.mode = 'balanced';
+      $('btn-mode-balanced').classList.add('active');
+      $('btn-mode-expert').classList.remove('active');
+    });
+
+    $('btn-mode-expert').addEventListener('click', () => {
+      State.mode = 'expert';
+      $('btn-mode-expert').classList.add('active');
+      $('btn-mode-balanced').classList.remove('active');
+    });
+
+    $('btn-start-op').addEventListener('click', () => resetGame(State.mode));
+    $('btn-replay-all').addEventListener('click', () => resetGame(State.mode));
+    $('btn-play-expert').addEventListener('click', () => resetGame('expert'));
+    $('btn-restart-stage').addEventListener('click', () => startStage(State.stageIndex));
+
+    $('btn-sound').addEventListener('click', () => {
+      const on = Sound.toggle();
+      $('btn-sound').style.opacity = on ? '1' : '0.45';
+    });
+  </script>
+</body>
+</html>
